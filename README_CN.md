@@ -47,6 +47,26 @@
 
 <img alt="Code style: black" style="width:60%; high:30%; " src="./screenshot/bot.gif"/>
 
+#### 机器人命令补充（非连续消息下载）
+
+- 旧命令 `/download` 保持不变，继续用于连续区间下载。
+- 新增命令 `/download_list`，用于一次提交多个离散消息ID或区间。
+
+示例：
+
+```text
+/download_list https://t.me/c/2672877154/7868 1359,1354,1221
+/download_list https://t.me/c/2672877154/7868 7868,7878,7888-7897,9556-9559
+/download_list https://t.me/c/2672877154/7868 1359,1354,1221 media_type == "video"
+```
+
+说明：
+
+- `,` 分隔多个片段；
+- 单个数字表示一条消息（如 `1359`）；
+- `A-B` 表示闭区间（如 `7888-7897`）；
+- 过滤器参数可选，语法与 `/download` 相同。
+
 ### 支持
 
 | 类别         | 支持                                     |

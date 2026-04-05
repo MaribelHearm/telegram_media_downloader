@@ -44,6 +44,16 @@ translations = {
         "Показати доступні команди",
     ],
     "Download messages": ["下载消息", "Скачать сообщения", "Скачати повідомлення"],
+    "Download non-consecutive messages in one command": [
+        "一条命令下载非连续消息",
+        "Скачать несмежные сообщения одной командой",
+        "Завантажити несуміжні повідомлення однією командою",
+    ],
+    "Range syntax is supported in download_list": [
+        "download_list 支持区间语法",
+        "download_list поддерживает синтаксис диапазонов",
+        "download_list підтримує синтаксис діапазонів",
+    ],
     "Forward messages": ["转发消息", "Переслать сообщения", "Переслати повідомлення"],
     "Listen for forwarded messages": [
         "监听转发消息",
@@ -172,6 +182,11 @@ translations = {
         "Ошибочная ссылка на чат",
         "Помилкове посилання на чат",
     ],
+    "Invalid download_list id/range format": [
+        "download_list 的ID/区间格式无效",
+        "Неверный формат ID/диапазона в download_list",
+        "Невірний формат ID/діапазону в download_list",
+    ],
     "Cannot be forwarded to this bot, will cause an infinite loop": [
         "不能转发给该机器人，会导致无限循环",
         "Невозможно переслать этому боту, это вызовет бесконечный цикл",
@@ -229,7 +244,11 @@ translations = {
         "Оновлено ідентифікатор останнього прочитаного повідомлення у конфігураційному файлі",
     ],
     "total download": ["总下载", "всего скачено", "всього скачано"],
-    "total upload file": ["总上传文件", "всего скаченных файлов", "всього скачаних файлів"],
+    "total upload file": [
+        "总上传文件",
+        "всего скаченных файлов",
+        "всього скачаних файлів",
+    ],
     "Stopped": ["停止", "остановлено", "зупинено"],
     "already download,download skipped": [
         "已下载,已跳过下载",
@@ -262,6 +281,12 @@ translations = {
         "Переслать определенное медиа в комментарии",
         "Переслати конкретне медіа в коментарі",
     ],
+    "Received download_list task": [
+        "已接收 download_list 任务",
+        "Задача download_list получена",
+        "Завдання download_list отримано",
+    ],
+    "segments": ["段", "сегментов", "сегментів"],
     "Add replace advertisement filter": [
         "添加删除广告过滤器",
         "Добавить фильтр рекламы",

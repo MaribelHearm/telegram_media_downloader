@@ -23,6 +23,7 @@ from module.app import (
     TaskType,
     UploadStatus,
 )
+from module.download_list_parser import parse_download_list_ranges
 from module.filter import Filter
 from module.get_chat_history_v2 import get_chat_history_v2
 from module.language import Language, _t
@@ -163,6 +164,10 @@ class DownloadBot:
                 ),
             ),
             types.BotCommand(
+                "download_list",
+                _t("Download non-consecutive messages in one command"),
+            ),
+            types.BotCommand(
                 "forward",
                 _t("Forward video, use the method to directly enter /forward to view"),
             ),
@@ -215,6 +220,13 @@ class DownloadBot:
             MessageHandler(
                 download_from_bot,
                 filters=pyrogram.filters.command(["download"])
+                & pyrogram.filters.user(self.allowed_user_ids),
+            )
+        )
+        self.bot.add_handler(
+            MessageHandler(
+                download_list_from_bot,
+                filters=pyrogram.filters.command(["download_list"])
                 & pyrogram.filters.user(self.allowed_user_ids),
             )
         )
@@ -388,6 +400,7 @@ async def send_help_str(client: pyrogram.Client, chat_id):
         f"/help - {_t('Show available commands')}\n"
         f"/get_info - {_t('Get group and user info from message link')}\n"
         f"/download - {_t('Download messages')}\n"
+        f"/download_list - {_t('Download non-consecutive messages in one command')}\n"
         f"/forward - {_t('Forward messages')}\n"
         f"/listen_forward - {_t('Listen for forwarded messages')}\n"
         f"/forward_to_comments - {_t('Forward a specific media to a comment section')}\n"
@@ -913,6 +926,118 @@ async def download_from_link(client: pyrogram.Client, message: pyrogram.types.Me
 
 
 # pylint: disable = R0912, R0915,R0914
+
+
+async def download_list_from_bot(
+    client: pyrogram.Client, message: pyrogram.types.Message
+):
+    """Download non-consecutive messages with one command."""
+
+    msg = (
+        f"{_t('Parameter error, please enter according to the reference format')}:\n\n"
+        f"1. {_t('Download non-consecutive messages in one command')}\n"
+        "<i>/download_list https://t.me/12000000/1 1359,1354,1221</i>\n\n"
+        f"2. {_t('Range syntax is supported in download_list')}\n"
+        "<i>/download_list https://t.me/12000000/1 1359,1354,1221-1230 [filter]</i>\n\n"
+    )
+
+    args = message.text.split(maxsplit=3)
+    if not message.text or len(args) < 3:
+        await client.send_message(
+            message.from_user.id, msg, parse_mode=pyrogram.enums.ParseMode.HTML
+        )
+        return
+
+    url = args[1]
+    ranges_str = args[2]
+    download_filter = args[3] if len(args) > 3 else None
+
+    if download_filter:
+        download_filter = replace_date_time(download_filter)
+        res, err = _bot.filter.check_filter(download_filter)
+        if not res:
+            await client.send_message(
+                message.from_user.id, err, reply_to_message_id=message.id
+            )
+            return
+
+    try:
+        ranges = parse_download_list_ranges(ranges_str)
+    except Exception:
+        await client.send_message(
+            message.from_user.id,
+            _t("Invalid download_list id/range format"),
+            reply_to_message_id=message.id,
+        )
+        return
+
+    try:
+        chat_id, _, _ = await parse_link(_bot.client, url)
+        entity = None
+        if chat_id:
+            entity = await _bot.client.get_chat(chat_id)
+
+        if not entity:
+            raise ValueError("invalid chat")
+
+        await client.send_message(
+            message.from_user.id,
+            f"{_t('Received download_list task')} ({len(ranges)} {_t('segments')})",
+            reply_to_message_id=message.id,
+        )
+
+        expanded_ranges = []
+        for start_offset_id, end_offset_id in ranges:
+            if start_offset_id == end_offset_id:
+                try:
+                    group = await _bot.client.get_media_group(entity.id, start_offset_id)
+                    ids = [m.id for m in group]
+                    expanded_ranges.append((min(ids), max(ids)))
+                except Exception:
+                    expanded_ranges.append((start_offset_id, end_offset_id))
+            else:
+                expanded_ranges.append((start_offset_id, end_offset_id))
+
+        for i, (start_offset_id, end_offset_id) in enumerate(expanded_ranges):
+            if i > 0:
+                await asyncio.sleep(5)
+            limit = end_offset_id - start_offset_id + 1
+            reply_message = (
+                f"from {entity.title} "
+                f"download message id = {start_offset_id} - {end_offset_id} !"
+            )
+            last_reply_message = await client.send_message(
+                message.from_user.id, reply_message, reply_to_message_id=message.id
+            )
+
+            node = TaskNode(
+                chat_id=entity.id,
+                from_user_id=message.from_user.id,
+                reply_message_id=last_reply_message.id,
+                replay_message=reply_message,
+                limit=limit,
+                start_offset_id=start_offset_id,
+                end_offset_id=end_offset_id,
+                bot=_bot.bot,
+                task_id=_bot.gen_task_id(),
+            )
+            _bot.add_task_node(node)
+
+            chat_download_config = ChatDownloadConfig()
+            chat_download_config.last_read_message_id = start_offset_id
+            chat_download_config.download_filter = download_filter
+            _bot.app.loop.create_task(
+                _bot.download_chat_task(_bot.client, chat_download_config, node)
+            )
+
+    except Exception as e:
+        await client.send_message(
+            message.from_user.id,
+            f"{_t('chat input error, please enter the channel or group link')}\n\n"
+            f"{_t('Error type')}: {e.__class__}"
+            f"{_t('Exception message')}: {e}",
+        )
+        return
 
 
 async def download_from_bot(client: pyrogram.Client, message: pyrogram.types.Message):
